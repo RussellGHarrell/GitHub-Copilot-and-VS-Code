@@ -99,10 +99,34 @@ def signup_for_activity(activity_name: str, email: str):
     # Get the specific activity
     activity = activities[activity_name]
 
+    # Normalize email
+    normalized_email = email.strip().lower()
+    if not normalized_email:
+        raise HTTPException(status_code=400, detail="Email cannot be empty")
+
     # Validate student is not already signed up
-    if email in activity["participants"]:
+    if any(p.strip().lower() == normalized_email for p in activity["participants"]):
         raise HTTPException(status_code=400, detail="Student already signed up for this activity")
 
     # Add student
-    activity["participants"].append(email)
-    return {"message": f"Signed up {email} for {activity_name}"}
+    activity["participants"].append(normalized_email)
+    return {"message": f"Signed up {normalized_email} for {activity_name}"}
+
+
+@app.delete("/activities/{activity_name}/signup")
+def unregister_from_activity(activity_name: str, email: str):
+    """Unregister a student from an activity."""
+    if activity_name not in activities:
+        raise HTTPException(status_code=404, detail="Activity not found")
+
+    normalized_email = email.strip().lower()
+    if not normalized_email:
+        raise HTTPException(status_code=400, detail="Email cannot be empty")
+
+    participants = activities[activity_name]["participants"]
+    for participant in participants:
+        if participant.strip().lower() == normalized_email:
+            participants.remove(participant)
+            return {"message": f"Unregistered {participant} from {activity_name}"}
+
+    raise HTTPException(status_code=404, detail="Student is not signed up for this activity")
